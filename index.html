@@ -1,16 +1,1656 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b82f6'/%3E%3Ccircle cx='10' cy='22' r='4' fill='%23fff'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%23fff'/%3E%3Cline x1='10' y1='22' x2='22' y2='10' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E"
-    />
-    <title>CDXML 键颜色编辑器</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b82f6'/%3E%3Ccircle cx='10' cy='22' r='4' fill='%23fff'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%23fff'/%3E%3Cline x1='10' y1='22' x2='22' y2='10' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<title>CDXML 键颜色编辑器</title>
+<style>
+/* ============================== 基础样式 ============================== */
+:root{
+  --accent:#3b82f6; --accent-dark:#2f68c4; --accent-soft:#e8f1ff;
+  --bg:#f4f6f9; --panel:#fff; --border:#e3e8ef; --border-soft:#eef2f7;
+  --text:#1f2937; --text-2:#5b6675; --text-3:#8b95a5;
+  --danger:#e11d48; --radius:8px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  font:14px/1.5 "Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  color:var(--text); background:var(--bg); -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#d3dae6;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#bcc6d6}
+::-webkit-scrollbar-track{background:transparent}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:12px;background:#f1f4f9;padding:1px 4px;border-radius:4px}
+.mono{font-family:"JetBrains Mono",Consolas,monospace}
+
+/* ============================== 顶栏 ============================== */
+.app{height:100vh;display:flex;flex-direction:column;position:relative}
+.topbar{
+  height:54px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:0 16px;background:#fff;border-bottom:1px solid var(--border);
+  box-shadow:0 1px 3px rgba(15,23,42,.04);z-index:10;
+}
+.brand{display:flex;align-items:baseline;gap:8px;min-width:0}
+.logo{
+  font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;font-weight:700;letter-spacing:.06em;
+  color:#fff;background:linear-gradient(135deg,#3b82f6,#8b5cf6);padding:3px 8px;border-radius:6px;
+}
+.brand-title{font-size:15px;font-weight:600}
+.brand-sub{font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;align-items:center;gap:8px;flex:none}
+
+/* ============================== 按钮 ============================== */
+.btn{
+  height:30px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius);
+  background:#fff;color:var(--text);font:inherit;font-size:13px;cursor:pointer;
+  transition:background .12s,border-color .12s,color .12s,box-shadow .12s;white-space:nowrap;
+}
+.btn:hover:not(:disabled){border-color:#c8d3e3;background:#fafcff}
+.btn:active:not(:disabled){background:#f0f5fc}
+.btn:disabled{color:#b9c1cd;background:#f7f9fc;border-color:var(--border-soft);cursor:not-allowed}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent-dark);border-color:var(--accent-dark)}
+.btn-primary:disabled{background:#b9d4fb;border-color:#b9d4fb;color:#fff}
+.btn-ghost{color:var(--accent);border-color:#bcd8fd;background:var(--accent-soft)}
+.btn-ghost:hover:not(:disabled){background:#dbeaff;border-color:#9cc6fb}
+.btn-text{border-color:transparent;background:transparent;color:var(--text-2);padding:0 6px}
+.btn-text:hover:not(:disabled){background:#f1f5fb;border-color:transparent;color:var(--accent)}
+.btn-sm{height:26px;padding:0 9px;font-size:12px}
+.btn-group{display:inline-flex}
+.btn-group .btn{border-radius:0;margin-left:-1px}
+.btn-group .btn:first-child{border-radius:var(--radius) 0 0 var(--radius);margin-left:0}
+.btn-group .btn:last-child{border-radius:0 var(--radius) var(--radius) 0}
+
+/* ============================== 布局 ============================== */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 384px}
+.canvas-wrap{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.panel{
+  min-height:0;overflow-y:auto;background:var(--panel);border-left:1px solid var(--border);
+  padding:12px 14px 24px;display:flex;flex-direction:column;gap:14px;
+}
+
+/* ============================== 画布 ============================== */
+.canvas{
+  flex:1;position:relative;overflow:hidden;cursor:grab;touch-action:none;
+  background:radial-gradient(circle at 1px 1px,#d8dee9 1px,transparent 0) 0 0/18px 18px,#fbfcfe;
+}
+.canvas.panning{cursor:grabbing}
+.canvas svg{display:block;width:100%;height:100%;user-select:none}
+.canvas .hit{cursor:pointer}
+#layer-nodes{pointer-events:none}
+.node-id{font-family:"JetBrains Mono",Consolas,monospace}
+.elem-label{font-family:Arial,Helvetica,sans-serif}
+.canvas-toolbar{
+  position:absolute;top:12px;left:12px;z-index:5;display:flex;align-items:center;gap:8px;
+  padding:4px 8px;border-radius:var(--radius);background:rgba(255,255,255,.92);
+  box-shadow:0 1px 6px rgba(15,23,42,.12);backdrop-filter:blur(4px);
+}
+.zoom-label{font-size:12px;color:var(--text-3);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.placeholder{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;color:var(--text-3);pointer-events:none;text-align:center;
+}
+.placeholder b{font-size:16px;color:var(--text-2)}
+.placeholder span{font-size:13px}
+
+/* ============================== 面板通用 ============================== */
+.block{display:flex;flex-direction:column;gap:8px}
+.block-grow{min-height:200px;flex:1}
+.block-title{
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;
+  font-size:13px;font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--border-soft);
+}
+.hint{font-size:12px;font-weight:400;color:var(--text-3)}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.input{
+  height:28px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font:inherit;font-size:12px;
+  background:#fff;color:var(--text);outline:none;min-width:0;
+}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.14)}
+
+/* 文件信息 */
+.file-row{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2)}
+.file-row .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{display:flex;flex-direction:column;align-items:center;padding:6px 4px;border-radius:var(--radius);background:#f6f8fc}
+.stat b{font-size:16px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--text-3)}
+.elements{display:flex;flex-wrap:wrap;gap:4px}
+.tag{
+  font-size:11px;color:var(--text-2);background:#f4f7fb;border:1px solid var(--border-soft);
+  border-radius:999px;padding:1px 8px;
+}
+.tag i{font-style:normal;opacity:.6;margin-left:4px}
+.help{position:relative;font-size:12px;color:var(--accent)}
+.help summary{cursor:pointer;list-style:none;padding:2px 4px;border-radius:4px}
+.help summary::-webkit-details-marker{display:none}
+.help summary:hover{background:var(--accent-soft)}
+.help-body{
+  position:absolute;right:0;top:22px;z-index:20;width:300px;padding:10px 12px;border-radius:var(--radius);
+  background:#fff;border:1px solid var(--border);box-shadow:0 8px 24px rgba(15,23,42,.14);
+  color:var(--text-2);line-height:1.7;font-size:12px;
+}
+.help-body p{margin:0 0 6px}
+.help-body pre{
+  margin:0 0 6px;padding:6px 8px;border-radius:6px;background:#f6f8fc;overflow-x:auto;
+  font-family:"JetBrains Mono",Consolas,monospace;font-size:11px;line-height:1.6;
+}
+
+/* 颜色 */
+.color-row{display:flex;align-items:center;gap:8px}
+input[type=color]{
+  width:44px;height:28px;padding:0;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;
+}
+input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
+input[type=color]::-webkit-color-swatch{border:none;border-radius:4px}
+.chip{width:26px;height:26px;border-radius:6px;border:1px solid var(--border);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);flex:none}
+.palette{display:flex;flex-wrap:wrap;gap:6px}
+.swatch{
+  width:32px;height:32px;border-radius:6px;border:1px solid rgba(15,23,42,.14);cursor:pointer;padding:0;
+  transition:transform .12s,box-shadow .12s;
+}
+.swatch:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(15,23,42,.18)}
+.swatch.active{outline:2px solid var(--accent);outline-offset:1px}
+.note{margin:0;font-size:12px;line-height:1.65;color:var(--text-3)}
+
+/* 键列表 */
+.filter-row{display:flex;align-items:center;gap:8px}
+.filter-row .input{flex:1}
+.check{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2);white-space:nowrap;cursor:pointer}
+.check input{accent-color:var(--accent)}
+.list-actions{display:flex;gap:2px}
+.bond-list{
+  flex:1;overflow-y:auto;min-height:130px;max-height:38vh;border:1px solid var(--border-soft);
+  border-radius:var(--radius);padding:4px;
+}
+.bond-row{
+  display:grid;grid-template-columns:14px 52px 1fr 34px 44px;align-items:center;gap:6px;
+  padding:5px 6px;border-radius:6px;font-size:12px;color:var(--text-2);cursor:pointer;
+}
+.bond-row:nth-child(even){background:#fafbfd}
+.bond-row.hovered{background:#eff6ff}
+.bond-row.active{background:#e0edff;color:#1d4ed8;font-weight:600}
+.bond-row .sw{width:12px;height:12px;border-radius:3px;border:1px solid transparent}
+.bond-row .bid,.bond-row .pair{font-family:"JetBrains Mono",Consolas,monospace}
+.bond-row .order{text-align:right;font-size:11px;color:var(--text-3)}
+.bond-row .cval{text-align:right;font-size:11px;font-family:"JetBrains Mono",Consolas,monospace;color:var(--text-3)}
+.bond-row.active .order,.bond-row.active .cval{color:#3b6fd4}
+.list-empty{padding:16px;text-align:center;font-size:12px;color:var(--text-3)}
+
+/* 显示设置 */
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--text-2);cursor:pointer}
+.switch{
+  appearance:none;width:38px;height:20px;border-radius:999px;background:#d8dfe9;position:relative;
+  cursor:pointer;transition:background .16s;flex:none;margin:0;
+}
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.25);transition:transform .16s;
+}
+.switch:checked{background:var(--accent)}
+.switch:checked::after{transform:translateX(18px)}
+input[type=range]{flex:1;accent-color:var(--accent);max-width:150px}
+
+/* ============================== 提示 / 遮罩 ============================== */
+.toasts{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{
+  padding:7px 14px;border-radius:999px;font-size:13px;background:#fff;border:1px solid var(--border);
+  box-shadow:0 6px 20px rgba(15,23,42,.14);transition:opacity .2s,transform .2s;
+}
+.toast.success{border-color:#b7e3c8;background:#f2fbf6;color:#1a7f45}
+.toast.warning{border-color:#f4dcb5;background:#fffaf0;color:#96620f}
+.toast.error{border-color:#f5c2c7;background:#fff5f5;color:#b42318}
+.toast.info{border-color:#bcd8fd;background:#f4f9ff;color:#1a5fb4}
+.toast.out{opacity:0;transform:translateY(-6px)}
+.drop-mask{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(59,130,246,.12);backdrop-filter:blur(1px)}
+.drop-card{padding:18px 32px;border-radius:12px;border:2px dashed var(--accent);background:#fff;text-align:center;display:flex;flex-direction:column;gap:4px}
+.drop-card b{font-size:16px;color:var(--accent)}
+.drop-card span{font-size:12px;color:var(--text-3)}
+
+@media (max-width:900px){
+  .main{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) auto}
+  .panel{border-left:none;border-top:1px solid var(--border);max-height:56vh}
+  .brand-sub{display:none}
+  .bond-list{max-height:30vh}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ 顶栏 ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">CDXML</span>
+      <span class="brand-title">键颜色编辑器</span>
+      <span class="brand-sub">单文件网页 · 对应 pywfn tools/xml.py</span>
+    </div>
+    <div class="actions">
+      <div class="btn-group">
+        <button id="btn-undo" class="btn btn-sm" title="撤销 (Ctrl+Z)" disabled>撤销</button>
+        <button id="btn-redo" class="btn btn-sm" title="重做 (Ctrl+Y)" disabled>重做</button>
+      </div>
+      <button id="btn-open" class="btn btn-sm">打开 CDXML</button>
+      <button id="btn-sample" class="btn btn-sm">示例</button>
+      <button id="btn-export" class="btn btn-sm btn-primary" disabled>导出 CDXML</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- ============ 左侧预览 ============ -->
+    <section class="canvas-wrap">
+      <div class="canvas-toolbar">
+        <div class="btn-group">
+          <button id="btn-zoom-in" class="btn btn-sm" title="放大">＋</button>
+          <button id="btn-zoom-out" class="btn btn-sm" title="缩小">－</button>
+        </div>
+        <button id="btn-fit" class="btn btn-sm">适应窗口</button>
+        <span id="zoom-label" class="zoom-label">100%</span>
+      </div>
+      <div id="canvas" class="canvas">
+        <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+          <g id="viewport">
+            <g id="layer-sel"></g>
+            <g id="layer-hover"></g>
+            <g id="layer-bonds"></g>
+            <g id="layer-nodes"></g>
+          </g>
+        </svg>
+        <div id="placeholder" class="placeholder">
+          <b>还没有打开文件</b>
+          <span>拖拽 .cdxml / .xml 到窗口，或点左上角「打开 CDXML」</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 右侧面板 ============ -->
+    <aside class="panel">
+      <section class="block">
+        <h2 class="block-title">文件</h2>
+        <div class="file-row"><span class="dot"></span><span id="file-name" class="file-name">未打开文件</span></div>
+        <div class="stats">
+          <div class="stat"><b id="stat-nodes">0</b><span>节点</span></div>
+          <div class="stat"><b id="stat-bonds">0</b><span>键</span></div>
+          <div class="stat"><b id="stat-colored">0</b><span>已上色</span></div>
+          <div class="stat"><b id="stat-colors">0</b><span>颜色表</span></div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-open-2" class="btn btn-sm">打开 CDXML</button>
+          <button id="btn-export-2" class="btn btn-sm btn-ghost" disabled>导出</button>
+          <button id="btn-fix" class="btn btn-sm btn-text" disabled>修复索引</button>
+          <button id="btn-compact" class="btn btn-sm btn-text" disabled>压缩颜色表</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-csv-in" class="btn btn-sm" disabled>导入 CSV 颜色</button>
+          <button id="btn-csv-out" class="btn btn-sm" disabled>导出 CSV</button>
+          <details class="help">
+            <summary>格式?</summary>
+            <div class="help-body">
+              <p><b>每行一条键：</b><code>节点1,节点2,颜色</code></p>
+              <pre>3,4,#ff0000
+4,5,blue
+5,6,rgb(0,160,255)
+6,7,1 0 0</pre>
+              <p>颜色支持 <code>#rrggbb</code>、<code>#f00</code>、<code>rgb()</code>、颜色名，或 3 个数字的 RGB（0~1 / 0~255）。</p>
+              <p>分隔符可用逗号 / 分号 / 空格 / Tab；<code>#</code> 与 <code>//</code> 开头是注释；首行表头会被忽略。</p>
+              <p>原子对顺序无所谓（<code>3-4</code> 与 <code>4-3</code> 等价）；同色会复用颜色表已有条目。</p>
+            </div>
+          </details>
+        </div>
+        <div id="elements" class="elements"></div>
+      </section>
+
+      <section class="block">
+        <h2 class="block-title">键颜色<span id="sel-count" class="hint">选中 0 条</span></h2>
+        <div class="color-row">
+          <input id="color-input" type="color" value="#ff0000">
+          <input id="hex-input" class="input mono" value="#ff0000" spellcheck="false" style="flex:1">
+          <span id="color-chip" class="chip" style="background:#ff0000"></span>
+        </div>
+        <div id="palette" class="palette"></div>
+        <div class="btn-row">
+          <button id="btn-apply" class="btn btn-sm btn-primary" disabled>应用到选中键</button>
+          <button id="btn-reset" class="btn btn-sm" disabled>恢复默认色</button>
+        </div>
+        <p class="note">
+          写入方式与 <code>xml.py</code> 一致：在 <code>colortable</code> 末尾追加 <code>&lt;color&gt;</code>，
+          把键的 <code>color</code> 属性设为「颜色数 + 2」；同一对原子之间的键会一起变色。
+        </p>
+      </section>
+
+      <section class="block block-grow">
+        <h2 class="block-title">键列表<span id="list-count" class="hint">0 / 0</span></h2>
+        <div class="filter-row">
+          <input id="filter-input" class="input" placeholder="搜索编号 / 原子，如 12 或 3-4">
+          <label class="check"><input id="only-colored" type="checkbox">只看已上色</label>
+        </div>
+        <div class="list-actions">
+          <button id="btn-select-all" class="btn btn-sm btn-text">全选</button>
+          <button id="btn-clear-sel" class="btn btn-sm btn-text">清空</button>
+        </div>
+        <div id="bond-list" class="bond-list"></div>
+      </section>
+
+      <section class="block">
+        <h2 class="block-title">显示</h2>
+        <label class="switch-row"><span>节点编号</span><input id="sw-ids" type="checkbox" class="switch" checked></label>
+        <label class="switch-row"><span>节点圆点</span><input id="sw-dots" type="checkbox" class="switch" checked></label>
+        <label class="switch-row"><span>元素符号</span><input id="sw-labels" type="checkbox" class="switch" checked></label>
+        <label class="switch-row"><span>线宽</span><input id="line-width" type="range" min="1" max="6" step="0.5" value="2"></label>
+      </section>
+    </aside>
+  </main>
+
+  <input id="file-input" type="file" accept=".cdxml,.xml,text/xml,application/xml" hidden>
+  <input id="csv-input" type="file" accept=".csv,.txt,text/csv" hidden>
+  <div id="drop-mask" class="drop-mask" hidden>
+    <div class="drop-card"><b>松开鼠标</b><span>.cdxml / .xml 直接打开；.csv 导入键颜色</span></div>
+  </div>
+  <div id="toasts" class="toasts"></div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ==================================================================== *
+ * 1. CDXML 核心：解析 / 颜色 / 写色（对应 pywfn/tools/xml.py）
+ * ==================================================================== */
+var SYMBOLS = ['H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca',
+  'Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr',
+  'Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd',
+  'Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg',
+  'Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm',
+  'Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+
+function elementSymbol(z) { return SYMBOLS[z - 1] || ('Z' + z); }
+
+function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+
+function rgbToHex(r, g, b) {
+  function f(v) { return Math.round(clamp(v, 0, 1) * 255).toString(16).padStart(2, '0'); }
+  return '#' + f(r) + f(g) + f(b);
+}
+
+function hexToRgb(hex) {
+  var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) return { r: 0, g: 0, b: 1 };
+  var s = m[1];
+  if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+  return {
+    r: parseInt(s.slice(0, 2), 16) / 255,
+    g: parseInt(s.slice(2, 4), 16) / 255,
+    b: parseInt(s.slice(4, 6), 16) / 255
+  };
+}
+
+function pairKey(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
+
+/** CDXML 文档：持有原始 DOM，负责解析快照、读写颜色 */
+function CdxDocument(text) {
+  var parsed;
+  try {
+    parsed = new DOMParser().parseFromString(text, 'text/xml');
+  } catch (e) {
+    throw new Error('XML 解析失败');
+  }
+  var err = parsed.getElementsByTagName('parsererror')[0];
+  if (err) throw new Error('XML 解析失败：' + (err.textContent || '').slice(0, 160));
+  var root = parsed.documentElement;
+  if (!root || root.tagName !== 'CDXML') {
+    throw new Error('不是 CDXML 文件（根节点是 <' + (root ? root.tagName : '?') + '>）');
+  }
+  this.doc = parsed;
+}
+
+CdxDocument.prototype.root = function () { return this.doc.documentElement; };
+
+CdxDocument.prototype.colortable = function () {
+  return this.doc.documentElement.querySelector('colortable');
+};
+
+CdxDocument.prototype.colorElements = function () {
+  var t = this.colortable();
+  if (!t) return [];
+  return Array.prototype.filter.call(t.children, function (el) { return el.tagName === 'color'; });
+};
+
+CdxDocument.prototype.allNodes = function () {
+  return Array.prototype.slice.call(this.doc.documentElement.getElementsByTagName('n'));
+};
+
+CdxDocument.prototype.allBonds = function () {
+  return Array.prototype.slice.call(this.doc.documentElement.getElementsByTagName('b'));
+};
+
+CdxDocument.prototype.readColors = function () {
+  return this.colorElements().map(function (el, i) {
+    var r = Number(el.getAttribute('r') || 0);
+    var g = Number(el.getAttribute('g') || 0);
+    var b = Number(el.getAttribute('b') || 0);
+    return { index: i, r: r, g: g, b: b, hex: rgbToHex(r, g, b) };
+  });
+};
+
+/** 等价 xml.py 的 get_color：color 属性值 = 索引 + 2 */
+CdxDocument.prototype.resolveColor = function (idx, colors) {
+  return colors[idx] ? colors[idx].hex : '#000000';
+};
+
+CdxDocument.colorKey = function (r, g, b) {
+  return Number(r).toFixed(4) + '|' + Number(g).toFixed(4) + '|' + Number(b).toFixed(4);
+};
+
+/** 往 colortable 追加 color，顺带保持换行格式 */
+CdxDocument.prototype.appendColorEl = function (el) {
+  var table = this.colortable();
+  if (!table) return;
+  var last = table.lastChild;
+  var hasNewline = last && last.nodeType === 3 && /\n/.test(last.textContent || '');
+  if (!hasNewline) table.appendChild(this.doc.createTextNode('\n'));
+  table.appendChild(el);
+};
+
+/** 找到表里同色的颜色，没有就追加。返回 CDXML 的 color 属性值（索引 + 2） */
+CdxDocument.prototype.findOrAddColor = function (hex) {
+  var rgb = hexToRgb(hex);
+  var key = CdxDocument.colorKey(rgb.r, rgb.g, rgb.b);
+  var colors = this.colorElements();
+  for (var i = 0; i < colors.length; i++) {
+    var el = colors[i];
+    if (CdxDocument.colorKey(el.getAttribute('r') || 0, el.getAttribute('g') || 0, el.getAttribute('b') || 0) === key) {
+      return i + 2;
+    }
+  }
+  if (!this.colortable()) return 3;
+  var colorEl = this.doc.createElement('color');
+  colorEl.setAttribute('r', rgb.r.toFixed(4));
+  colorEl.setAttribute('g', rgb.g.toFixed(4));
+  colorEl.setAttribute('b', rgb.b.toFixed(4));
+  this.appendColorEl(colorEl);
+  return colors.length + 2;
+};
+
+/** 解析成渲染用的普通对象（y 轴向下，与 CDXML 一致） */
+CdxDocument.prototype.snapshot = function () {
+  var colors = this.readColors();
+  var nodes = [];
+  var nodeMap = new Map();
+  var self = this;
+
+  this.allNodes().forEach(function (el) {
+    var id = Number(el.getAttribute('id'));
+    if (!isFinite(id)) return;
+    var p = (el.getAttribute('p') || '').trim().split(/\s+/);
+    var x = Number(p[0] || 0);
+    var y = Number(p[1] || 0);
+    var elementAttr = el.getAttribute('Element');
+    var element = elementAttr === null ? null : Number(elementAttr);
+    var t = null;
+    for (var i = 0; i < el.children.length; i++) {
+      if (el.children[i].tagName === 't') { t = el.children[i]; break; }
+    }
+    var label = t ? (t.textContent || '').trim() : '';
+    if (!label && element !== null && isFinite(element) && element !== 6) label = elementSymbol(element);
+    var node = {
+      id: id, x: x, y: y,
+      element: (element !== null && isFinite(element)) ? element : null,
+      label: label
+    };
+    nodes.push(node);
+    nodeMap.set(id, node);
+  });
+
+  var bonds = [];
+  this.allBonds().forEach(function (el) {
+    var id = Number(el.getAttribute('id'));
+    var begin = Number(el.getAttribute('B'));
+    var end = Number(el.getAttribute('E'));
+    if (!isFinite(id) || !isFinite(begin) || !isFinite(end)) return;
+    var rawColor = el.getAttribute('color');
+    var colorValue = rawColor === null ? null : Number(rawColor);
+    if (colorValue !== null && !isFinite(colorValue)) colorValue = null;
+    var colorIndex = colorValue === null ? 1 : colorValue - 2;
+    var orderAttr = Number(el.getAttribute('Order') || 1);
+    var nb = nodeMap.get(begin);
+    var ne = nodeMap.get(end);
+    if (!nb || !ne) return; // 端点缺失，画不出来
+    bonds.push({
+      id: id, begin: begin, end: end,
+      order: isFinite(orderAttr) && orderAttr > 0 ? orderAttr : 1,
+      colorValue: colorValue,
+      colorIndex: colorIndex,
+      hex: self.resolveColor(colorIndex, colors),
+      x1: nb.x, y1: nb.y, x2: ne.x, y2: ne.y
+    });
+  });
+
+  var bounds = this.computeBounds(nodes);
+  return {
+    nodes: nodes, nodeMap: nodeMap, bonds: bonds, colors: colors,
+    bounds: bounds, pageName: this.doc.documentElement.getAttribute('Name') || ''
+  };
+};
+
+CdxDocument.prototype.computeBounds = function (nodes) {
+  if (!nodes.length) return { minX: 0, minY: 0, maxX: 100, maxY: 100 };
+  var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  nodes.forEach(function (n) {
+    minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x); maxY = Math.max(maxY, n.y);
+  });
+  if (maxX - minX < 1e-6) maxX = minX + 1;
+  if (maxY - minY < 1e-6) maxY = minY + 1;
+  return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+};
+
+/**
+ * 设置键颜色，逻辑与 xml.py 的 set_color 一致：
+ * 1. 在 colortable 末尾追加 <color>，编号 = 现有颜色数 + 2
+ * 2. 把匹配键的 color 属性改成该编号
+ * 3. 按原子对 (B,E)/(E,B) 匹配，同一对原子的键一起变色
+ */
+CdxDocument.prototype.setBondColor = function (bondIds, hex) {
+  var wanted = new Set(bondIds);
+  var keys = new Set();
+  this.snapshot().bonds.forEach(function (b) {
+    if (wanted.has(b.id)) keys.add(pairKey(b.begin, b.end));
+  });
+  if (!keys.size || !this.colortable()) return [];
+
+  var rgb = hexToRgb(hex);
+  var cidx = this.colorElements().length + 2;
+  var changed = [];
+  var self = this;
+
+  this.allBonds().forEach(function (el) {
+    var begin = Number(el.getAttribute('B'));
+    var end = Number(el.getAttribute('E'));
+    if (!keys.has(pairKey(begin, end))) return;
+    var colorEl = self.doc.createElement('color');
+    colorEl.setAttribute('r', rgb.r.toFixed(4));
+    colorEl.setAttribute('g', rgb.g.toFixed(4));
+    colorEl.setAttribute('b', rgb.b.toFixed(4));
+    self.appendColorEl(colorEl);
+    el.setAttribute('color', String(cidx));
+    cidx += 1;
+    changed.push(Number(el.getAttribute('id')));
+  });
+  return changed;
+};
+
+/** 批量按「原子对 -> 颜色」上色（CSV 导入用，同色复用已有条目） */
+CdxDocument.prototype.applyColorPairs = function (entries) {
+  var wanted = new Map();
+  entries.forEach(function (e) { wanted.set(pairKey(e.begin, e.end), e.hex); });
+
+  var valueByKey = new Map();
+  var before = this.colorElements().length;
+  var changedIds = new Set();
+  var self = this;
+
+  this.allBonds().forEach(function (el) {
+    var key = pairKey(Number(el.getAttribute('B')), Number(el.getAttribute('E')));
+    var hex = wanted.get(key);
+    if (!hex) return;
+    var value = valueByKey.get(key);
+    if (value === undefined) {
+      value = self.findOrAddColor(hex);
+      valueByKey.set(key, value);
+    }
+    el.setAttribute('color', String(value));
+    changedIds.add(Number(el.getAttribute('id')));
+  });
+
+  var unmatched = [];
+  wanted.forEach(function (hex, key) { if (!valueByKey.has(key)) unmatched.push(key); });
+  return {
+    changed: changedIds.size,
+    added: this.colorElements().length - before,
+    unmatched: unmatched
+  };
+};
+
+/** 清除 color 属性（回到文件默认颜色） */
+CdxDocument.prototype.clearBondColor = function (bondIds) {
+  var ids = new Set(bondIds);
+  var changed = [];
+  this.allBonds().forEach(function (el) {
+    var id = Number(el.getAttribute('id'));
+    if (!ids.has(id) || !el.hasAttribute('color')) return;
+    el.removeAttribute('color');
+    changed.push(id);
+  });
+  return changed;
+};
+
+/** color 属性越界时钳制回 colortable 范围 */
+CdxDocument.prototype.fixColorIndex = function () {
+  var count = this.colorElements().length;
+  var fixed = 0;
+  this.allBonds().forEach(function (el) {
+    var raw = el.getAttribute('color');
+    if (raw === null) return;
+    var value = Number(raw);
+    if (!isFinite(value)) return;
+    var idx = value - 2;
+    if (idx < 0 || idx >= count) {
+      el.setAttribute('color', String(clamp(idx, 0, Math.max(count - 1, 0)) + 2));
+      fixed += 1;
+    }
+  });
+  return fixed;
+};
+
+/** 合并 colortable 里重复的颜色，并重写所有键的 color 属性 */
+CdxDocument.prototype.compactColors = function () {
+  var colors = this.colorElements();
+  var table = this.colortable();
+  if (!table || !colors.length) return { before: colors.length, after: colors.length };
+
+  var seen = new Map();
+  var remap = new Map();
+  var kept = [];
+  var self = this;
+
+  colors.forEach(function (el, idx) {
+    var r = el.getAttribute('r') || '0';
+    var g = el.getAttribute('g') || '0';
+    var b = el.getAttribute('b') || '0';
+    var key = CdxDocument.colorKey(r, g, b);
+    var ni = seen.get(key);
+    if (ni === undefined) {
+      ni = kept.length;
+      seen.set(key, ni);
+      var copy = self.doc.createElement('color');
+      copy.setAttribute('r', r);
+      copy.setAttribute('g', g);
+      copy.setAttribute('b', b);
+      kept.push(copy);
+    }
+    remap.set(idx, ni);
+  });
+
+  while (table.firstChild) table.removeChild(table.firstChild);
+  kept.forEach(function (el) {
+    table.appendChild(self.doc.createTextNode('\n'));
+    table.appendChild(el);
+  });
+  table.appendChild(this.doc.createTextNode('\n'));
+
+  this.allBonds().forEach(function (el) {
+    var raw = el.getAttribute('color');
+    if (raw === null) return;
+    var value = Number(raw);
+    if (!isFinite(value)) return;
+    var ni = remap.get(value - 2);
+    if (ni === undefined) return;
+    el.setAttribute('color', String(ni + 2));
+  });
+
+  return { before: colors.length, after: kept.length };
+};
+
+CdxDocument.prototype.serialize = function () {
+  var text = new XMLSerializer().serializeToString(this.doc);
+  return text.indexOf('<?xml') === 0 ? text : '<?xml version="1.0" encoding="UTF-8" ?>\n' + text;
+};
+
+/* ==================================================================== *
+ * 2. 绘图几何
+ * ==================================================================== */
+var DBL_GAP = 0.105;   // 双键两条线的间距（相对键长）
+var DBL_MAX = 1.9;     // 间距上限（模型单位）
+
+/**
+ * 一条键要画的线段。偏移量用模型坐标（随缩放放大），
+ * 线宽/字号在渲染时除以 scale 保持屏幕恒定。
+ */
+function bondSegments(bond, side) {
+  var x1 = bond.x1, y1 = bond.y1, x2 = bond.x2, y2 = bond.y2;
+  var dx = x2 - x1, dy = y2 - y1;
+  var len = Math.hypot(dx, dy) || 1;
+  var nx = -dy / len, ny = dx / len;
+  var ux = dx / len, uy = dy / len;
+  var off = Math.min(len * DBL_GAP, DBL_MAX);
+  var dash = [Math.min(len * 0.13, 1.8), Math.min(len * 0.1, 1.3)];
+  var segs = [];
+
+  function push(o, dashed) {
+    var inset = dashed ? len * 0.14 : 0;
+    segs.push({
+      x1: x1 + nx * o + ux * inset,
+      y1: y1 + ny * o + uy * inset,
+      x2: x2 + nx * o - ux * inset,
+      y2: y2 + ny * o - uy * inset,
+      dash: dashed ? dash : null
+    });
+  }
+
+  if (bond.order >= 2.5) { push(-off); push(0); push(off); }
+  else if (bond.order >= 2) { push(-off); push(off); }
+  else if (bond.order > 1) { push(0); push(side >= 0 ? off : -off, true); }
+  else { push(0); }
+  return segs;
+}
+
+var PALETTE = [
+  { hex: '#000000', name: '黑' }, { hex: '#ff0000', name: '红' },
+  { hex: '#ffff00', name: '黄' }, { hex: '#00ff00', name: '绿' },
+  { hex: '#00ffff', name: '青' }, { hex: '#0000ff', name: '蓝' },
+  { hex: '#ff00ff', name: '品红' }, { hex: '#ffffff', name: '白' },
+  { hex: '#ff8000', name: '橙' }, { hex: '#00b050', name: '深绿' },
+  { hex: '#7030a0', name: '紫' }, { hex: '#7f7f7f', name: '灰' }
+];
+
+/* ==================================================================== *
+ * 3. CSV：每行「节点1,节点2,颜色」
+ * ==================================================================== */
+var NAMED_COLORS = {
+  black: '#000000', white: '#ffffff', gray: '#808080', grey: '#808080', silver: '#c0c0c0',
+  red: '#ff0000', maroon: '#800000', orange: '#ff8000', yellow: '#ffff00', olive: '#808000',
+  lime: '#00ff00', green: '#00a000', teal: '#008080', cyan: '#00ffff', aqua: '#00ffff',
+  blue: '#0000ff', navy: '#000080', purple: '#800080', magenta: '#ff00ff', fuchsia: '#ff00ff',
+  pink: '#ffc0cb', brown: '#a52a2a'
+};
+
+function toHex255(r, g, b) {
+  function f(v) { return clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0'); }
+  return '#' + f(r) + f(g) + f(b);
+}
+
+/** 把受支持的写法转成 #rrggbb，失败返回 null */
+function parseColor(text) {
+  var t = String(text).trim();
+  if (!t) return null;
+
+  var m3 = /^#?([0-9a-f]{3})$/i.exec(t);
+  if (m3) {
+    var s3 = m3[1];
+    return ('#' + s3[0] + s3[0] + s3[1] + s3[1] + s3[2] + s3[2]).toLowerCase();
+  }
+  var m6 = /^#?([0-9a-f]{6})$/i.exec(t);
+  if (m6) return ('#' + m6[1]).toLowerCase();
+
+  var fn = /^rgba?\(([^)]*)\)$/i.exec(t);
+  if (fn) {
+    var nums = fn[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+    if (nums.length >= 3 && nums.slice(0, 3).every(function (v) { return isFinite(v); })) {
+      return toHex255(nums[0], nums[1], nums[2]);
+    }
+    return null;
+  }
+
+  var named = NAMED_COLORS[t.toLowerCase()];
+  if (named) return named;
+
+  var parts = t.split(/[,\s]+/).filter(Boolean);
+  if (parts.length === 3 && parts.every(function (v) { return /^[\d.]+$/.test(v); })) {
+    var rgb = parts.map(Number);
+    var small = rgb.every(function (v) { return v <= 1; });
+    return small
+      ? toHex255(rgb[0] * 255, rgb[1] * 255, rgb[2] * 255)
+      : toHex255(rgb[0], rgb[1], rgb[2]);
+  }
+  return null;
+}
+
+/** 解析 CSV；第一个单元格不是数字时当作表头跳过 */
+function parseCsv(text) {
+  var entries = [];
+  var errors = [];
+  var lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/);
+
+  lines.forEach(function (raw, i) {
+    var line = i + 1;
+    var s = raw.trim();
+    if (!s) return;
+    if (s.charAt(0) === '#' || s.indexOf('//') === 0) return;   // 注释
+
+    var m = /^\s*(\d+)\s*[,;\s]\s*(\d+)\s*[,;\s]\s*(.+?)\s*$/.exec(s);
+    if (!m) {
+      if (/^[^\d]/.test(s)) return;                              // 表头 / 说明行
+      errors.push({ line: line, raw: s, reason: '需要三列：节点1, 节点2, 颜色' });
+      return;
+    }
+    var hex = parseColor(m[3]);
+    if (!hex) {
+      errors.push({ line: line, raw: s, reason: '无法识别的颜色：' + m[3] });
+      return;
+    }
+    entries.push({ line: line, begin: Number(m[1]), end: Number(m[2]), hex: hex, raw: s });
+  });
+
+  return { entries: entries, errors: errors };
+}
+
+/* ==================================================================== *
+ * 4. 内置示例分子（苯环 + 羟基 + 氯）
+ * ==================================================================== */
+var SAMPLE_CDXML = '<?xml version="1.0" encoding="UTF-8" ?>'
+ + '<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd" >'
+ + '<CDXML CreationProgram="ChemDraw 20.0.0.41" Name="sample.cdxml" BondLength="14.40"'
+ + ' LabelFont="3" LabelSize="10" LineWidth="0.60" BondSpacing="18" color="0" bgcolor="1">'
+ + '<colortable>'
+ + '<color r="1" g="1" b="1"/><color r="0" g="0" b="0"/><color r="1" g="0" b="0"/>'
+ + '<color r="1" g="1" b="0"/><color r="0" g="1" b="0"/><color r="0" g="1" b="1"/>'
+ + '<color r="0" g="0" b="1"/><color r="1" g="0" b="1"/>'
+ + '</colortable>'
+ + '<fonttable><font id="1" charset="iso-8859-1" name="Arial"/></fonttable>'
+ + '<page id="1" BoundingBox="0 0 540 719.75" HeightPages="1" WidthPages="1">'
+ + '<fragment id="2" BoundingBox="87.53 61.2 112.47 138.8" Z="6">'
+ + '<n id="3" p="112.47 92.8" Element="6"/><n id="4" p="100 85.6" Element="6"/>'
+ + '<n id="5" p="87.53 92.8" Element="6"/><n id="6" p="87.53 107.2" Element="6"/>'
+ + '<n id="7" p="100 114.4" Element="6"/><n id="8" p="112.47 107.2" Element="6"/>'
+ + '<n id="9" p="100 71.2" Element="8"/><n id="10" p="100 128.8" Element="17"/>'
+ + '<b id="11" B="3" E="4" Order="1.5" color="4"/><b id="12" B="4" E="5" Order="1.5"/>'
+ + '<b id="13" B="5" E="6" Order="1.5"/><b id="14" B="6" E="7" Order="1.5" color="8"/>'
+ + '<b id="15" B="7" E="8" Order="1.5"/><b id="16" B="8" E="3" Order="1.5"/>'
+ + '<b id="17" B="4" E="9" Order="1"/><b id="18" B="7" E="10" Order="1"/>'
+ + '</fragment></page></CDXML>';
+
+/* ==================================================================== *
+ * 5. 状态与操作
+ * ==================================================================== */
+var state = {
+  doc: null,
+  snap: null,
+  fileName: '',
+  selection: new Set(),
+  hovered: null,
+  view: { scale: 1, tx: 0, ty: 0 },
+  showIds: true,
+  showDots: true,
+  showLabels: true,
+  lineWidth: 2,
+  color: '#ff0000',
+  filter: '',
+  onlyColored: false,
+  geom: new Map(),   // bondId -> segments
+  undo: [],
+  redo: [],
+  dirty: false
+};
+
+function $(id) { return document.getElementById(id); }
+
+var canvasEl = $('canvas');
+var svgEl = $('svg');
+var viewportEl = $('viewport');
+var layerSel = $('layer-sel');
+var layerHover = $('layer-hover');
+var layerBonds = $('layer-bonds');
+var layerNodes = $('layer-nodes');
+var placeholderEl = $('placeholder');
+var zoomLabel = $('zoom-label');
+var bondListEl = $('bond-list');
+var elementsEl = $('elements');
+var paletteEl = $('palette');
+var toastsEl = $('toasts');
+var dropMask = $('drop-mask');
+var filterInput = $('filter-input');
+var onlyColoredEl = $('only-colored');
+var colorInput = $('color-input');
+var hexInput = $('hex-input');
+var colorChip = $('color-chip');
+var fileInput = $('file-input');
+var csvInput = $('csv-input');
+
+/* ---------- 提示 ---------- */
+function toast(message, kind, ms) {
+  kind = kind || 'success';
+  var existing = null;
+  Array.prototype.forEach.call(toastsEl.children, function (el) {
+    if (el.dataset.msg === message && !el.classList.contains('out')) existing = el;
+  });
+  if (existing) { existing.remove(); }
+  var el = document.createElement('div');
+  el.className = 'toast ' + kind;
+  el.dataset.msg = message;
+  el.textContent = message;
+  toastsEl.appendChild(el);
+  var life = ms || (kind === 'error' ? 4200 : 2400);
+  setTimeout(function () { el.classList.add('out'); }, life);
+  setTimeout(function () { if (el.parentNode) el.remove(); }, life + 250);
+}
+
+/* ---------- 文档操作 ---------- */
+function refresh() {
+  state.snap = state.doc ? state.doc.snapshot() : null;
+  buildGeometry();
+  renderAll();
+}
+
+function buildGeometry() {
+  state.geom.clear();
+  var snap = state.snap;
+  if (!snap || !snap.bonds.length) return;
+  var nodes = snap.nodes;
+  var cx = 0, cy = 0;
+  for (var i = 0; i < nodes.length; i++) { cx += nodes[i].x; cy += nodes[i].y; }
+  cx /= Math.max(nodes.length, 1);
+  cy /= Math.max(nodes.length, 1);
+  snap.bonds.forEach(function (b) {
+    var mx = (b.x1 + b.x2) / 2, my = (b.y1 + b.y2) / 2;
+    var dx = b.x2 - b.x1, dy = b.y2 - b.y1;
+    // 芳香键虚线朝向分子中心（近似 ChemDraw 的「内侧」）
+    var side = -dy * (cx - mx) + dx * (cy - my);
+    state.geom.set(b.id, bondSegments(b, side));
+  });
+}
+
+function openText(text, name) {
+  var doc = new CdxDocument(text);
+  state.doc = doc;
+  state.fileName = name;
+  state.selection.clear();
+  state.hovered = null;
+  state.filter = '';
+  state.onlyColored = false;
+  filterInput.value = '';
+  onlyColoredEl.checked = false;
+  state.undo.length = 0;
+  state.redo.length = 0;
+  state.dirty = false;
+  refresh();
+  fitView();
+  return state.snap;
+}
+
+function loadSample(quiet) {
+  var snap = openText(SAMPLE_CDXML, 'sample.cdxml');
+  if (!quiet) toast('已载入示例苯环，选中一条键再点调色板试试', 'info');
+  return snap;
+}
+
+function pushHistory() {
+  if (!state.doc) return;
+  state.undo.push(state.doc.serialize());
+  if (state.undo.length > 80) state.undo.shift();
+  state.redo.length = 0;
+}
+
+function undo() {
+  if (!state.doc || !state.undo.length) return;
+  state.redo.push(state.doc.serialize());
+  state.doc = new CdxDocument(state.undo.pop());
+  state.selection.clear();
+  state.dirty = true;
+  refresh();
+}
+
+function redo() {
+  if (!state.doc || !state.redo.length) return;
+  state.undo.push(state.doc.serialize());
+  state.doc = new CdxDocument(state.redo.pop());
+  state.selection.clear();
+  state.dirty = true;
+  refresh();
+}
+
+function applyColor(hex, ids) {
+  if (!state.doc) return 0;
+  var targets = ids || Array.from(state.selection);
+  if (!targets.length) { toast('请先选择要上色的键', 'warning'); return 0; }
+  pushHistory();
+  var changed = state.doc.setBondColor(targets, hex);
+  state.color = hex;
+  state.dirty = true;
+  syncColorInputs();
+  refresh();
+  return changed.length;
+}
+
+function clearColor(ids) {
+  if (!state.doc) return 0;
+  var targets = ids || Array.from(state.selection);
+  if (!targets.length) { toast('请先选择要恢复默认颜色的键', 'warning'); return 0; }
+  pushHistory();
+  var changed = state.doc.clearBondColor(targets);
+  state.dirty = true;
+  refresh();
+  if (!changed.length) toast('选中的键本来就是默认颜色', 'info');
+  return changed.length;
+}
+
+function fixColorIndex() {
+  if (!state.doc) return 0;
+  if (!window.confirm('会检查每条键的 color 属性是否落在 colortable 范围内，越界时钳制到最近的颜色。\n\n继续？')) return 0;
+  pushHistory();
+  var n = state.doc.fixColorIndex();
+  state.dirty = true;
+  refresh();
+  toast(n ? '修正了 ' + n + ' 条键的颜色索引' : '所有颜色索引都正常', n ? 'success' : 'info');
+  return n;
+}
+
+function compactColors() {
+  if (!state.doc) return;
+  pushHistory();
+  var res = state.doc.compactColors();
+  state.dirty = true;
+  refresh();
+  if (res.before === res.after) toast('颜色表里没有重复颜色', 'info');
+  else toast('颜色表 ' + res.before + ' → ' + res.after + '，已重写键的颜色索引');
+}
+
+function importCsvText(text) {
+  if (!state.doc) { toast('请先打开一个 CDXML 文件，再导入 CSV', 'warning'); return null; }
+  var parsed = parseCsv(text);
+  if (!parsed.entries.length) {
+    toast(parsed.errors.length ? 'CSV 没有可用行（' + parsed.errors.length + ' 行出错）' : 'CSV 里没有数据', 'warning');
+    return null;
+  }
+  pushHistory();
+  var res = state.doc.applyColorPairs(parsed.entries);
+  state.dirty = true;
+  refresh();
+
+  toast('CSV ' + parsed.entries.length + ' 行 → ' + res.changed + ' 条键已上色');
+  if (res.unmatched.length) {
+    var sample = res.unmatched.slice(0, 6).join('、');
+    toast(res.unmatched.length + ' 个原子对在文件中找不到：' + sample + (res.unmatched.length > 6 ? ' …' : ''), 'warning');
+  }
+  if (parsed.errors.length) {
+    toast(parsed.errors.length + ' 行无法解析，如第 ' + parsed.errors[0].line + ' 行：' + parsed.errors[0].reason, 'warning');
+  }
+  return res;
+}
+
+/* ---------- 导出 ---------- */
+function saveFile(name, text, mime) {
+  var blob = new Blob([text], { type: mime });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+function baseName() {
+  return (state.fileName || 'untitled.cdxml').replace(/\.(cdxml|xml)$/i, '');
+}
+
+function exportCdxml() {
+  if (!state.doc) return;
+  saveFile(baseName() + '-colored.cdxml', state.doc.serialize(), 'application/xml;charset=utf-8');
+  toast('已导出 CDXML');
+}
+
+function exportCsv() {
+  var snap = state.snap;
+  if (!snap || !snap.bonds.length) { toast('还没有可导出的键', 'warning'); return; }
+  var lines = ['# 节点1,节点2,颜色'];
+  snap.bonds.forEach(function (b) { lines.push(b.begin + ',' + b.end + ',' + b.hex); });
+  saveFile(baseName() + '-bonds.csv', lines.join('\n'), 'text/csv;charset=utf-8');
+  toast('已导出 ' + snap.bonds.length + ' 条键的颜色到 CSV');
+}
+
+/* ---------- 选择 ---------- */
+function selectBond(id, additive) {
+  if (!additive) {
+    state.selection.clear();
+    state.selection.add(id);
+  } else if (state.selection.has(id)) {
+    state.selection.delete(id);
+  } else {
+    state.selection.add(id);
+  }
+  renderSelection();
+  updateButtons();
+}
+
+function setSelection(ids) {
+  state.selection = new Set(ids);
+  renderSelection();
+  updateButtons();
+}
+
+function clearSelection() {
+  state.selection.clear();
+  renderSelection();
+  updateButtons();
+}
+
+/* ==================================================================== *
+ * 6. 渲染
+ * ==================================================================== */
+function renderAll() {
+  renderFileInfo();
+  renderList();
+  renderSvg();
+  renderSelection();
+  renderHover();
+  syncPalette();
+  updateButtons();
+}
+
+function renderFileInfo() {
+  var snap = state.snap;
+  $('file-name').textContent = state.fileName || '未打开文件';
+  $('file-name').title = state.fileName || '';
+  $('stat-nodes').textContent = snap ? snap.nodes.length : 0;
+  $('stat-bonds').textContent = snap ? snap.bonds.length : 0;
+  $('stat-colored').textContent = snap ? snap.bonds.filter(function (b) { return b.colorValue !== null; }).length : 0;
+  $('stat-colors').textContent = snap ? snap.colors.length : 0;
+
+  if (!snap) { elementsEl.innerHTML = ''; return; }
+  var counts = new Map();
+  snap.nodes.forEach(function (n) {
+    if (n.element === null) return;
+    counts.set(n.element, (counts.get(n.element) || 0) + 1);
+  });
+  var list = Array.from(counts.entries()).sort(function (a, b) { return b[1] - a[1]; });
+  elementsEl.innerHTML = list.map(function (p) {
+    return '<span class="tag">' + elementSymbol(p[0]) + '<i>' + p[1] + '</i></span>';
+  }).join('');
+}
+
+function visibleBonds() {
+  var snap = state.snap;
+  if (!snap) return [];
+  var kw = state.filter.trim().toLowerCase();
+  return snap.bonds.filter(function (b) {
+    if (state.onlyColored && b.colorValue === null) return false;
+    if (!kw) return true;
+    return String(b.id).indexOf(kw) >= 0
+      || String(b.begin).indexOf(kw) >= 0
+      || String(b.end).indexOf(kw) >= 0
+      || (b.begin + '-' + b.end).indexOf(kw) >= 0;
+  });
+}
+
+function renderList() {
+  var snap = state.snap;
+  var rows = visibleBonds();
+  $('list-count').textContent = rows.length + ' / ' + (snap ? snap.bonds.length : 0);
+
+  if (!snap) { bondListEl.innerHTML = '<div class="list-empty">暂无键数据</div>'; return; }
+  if (!rows.length) { bondListEl.innerHTML = '<div class="list-empty">没有匹配的键</div>'; return; }
+
+  var html = '';
+  rows.forEach(function (b) {
+    var active = state.selection.has(b.id) ? ' active' : '';
+    var hovered = state.hovered === b.id ? ' hovered' : '';
+    var border = b.colorValue === null ? 'border-color:#d0d7e2' : 'border-color:transparent';
+    html += '<div class="bond-row' + active + hovered + '" data-id="' + b.id + '">'
+      + '<span class="sw" style="background:' + b.hex + ';' + border + '"></span>'
+      + '<span class="bid">#' + b.id + '</span>'
+      + '<span class="pair">' + b.begin + '–' + b.end + '</span>'
+      + '<span class="order">×' + b.order + '</span>'
+      + '<span class="cval">' + (b.colorValue === null ? '默认' : b.colorValue) + '</span>'
+      + '</div>';
+  });
+  bondListEl.innerHTML = html;
+}
+
+function renderSvg() {
+  var snap = state.snap;
+  if (!snap) {
+    layerBonds.innerHTML = '';
+    layerNodes.innerHTML = '';
+    layerSel.innerHTML = '';
+    layerHover.innerHTML = '';
+    placeholderEl.hidden = false;
+    applyTransform();
+    return;
+  }
+  placeholderEl.hidden = true;
+
+  var s = state.view.scale;
+  var inv = 1 / s;
+  var lw = state.lineWidth * inv;
+  var html = '';
+
+  snap.bonds.forEach(function (b) {
+    var segs = state.geom.get(b.id) || [];
+    segs.forEach(function (g) {
+      html += '<line x1="' + g.x1 + '" y1="' + g.y1 + '" x2="' + g.x2 + '" y2="' + g.y2 + '"'
+        + ' stroke="' + b.hex + '" stroke-width="' + lw + '" stroke-linecap="round"'
+        + (g.dash ? ' stroke-dasharray="' + g.dash[0] + ' ' + g.dash[1] + '"' : '')
+        + '/>';
+    });
+    // 命中区域（透明，便于点选）
+    html += '<line class="hit" data-bond="' + b.id + '" x1="' + b.x1 + '" y1="' + b.y1 + '"'
+      + ' x2="' + b.x2 + '" y2="' + b.y2 + '" stroke="transparent"'
+      + ' stroke-width="' + Math.max(10 * inv, 0.6) + '"/>';
+  });
+  layerBonds.innerHTML = html;
+
+  if (state.showDots || state.showIds || state.showLabels) {
+    var nh = '';
+    snap.nodes.forEach(function (n) {
+      if (state.showDots) {
+        nh += '<circle cx="' + n.x + '" cy="' + n.y + '" r="' + 3.2 * inv + '" fill="#1f2937"'
+          + ' stroke="#fff" stroke-width="' + 1.2 * inv + '"/>';
+      }
+      if (state.showLabels && n.label) {
+        nh += '<text class="elem-label" x="' + (n.x + 5 * inv) + '" y="' + (n.y + 5 * inv) + '"'
+          + ' font-size="' + 13 * inv + '" fill="#111827" stroke="rgba(255,255,255,.9)"'
+          + ' stroke-width="' + 3 * inv + '" paint-order="stroke">' + escapeXml(n.label) + '</text>';
+      }
+      if (state.showIds) {
+        nh += '<text class="node-id" x="' + (n.x - 4 * inv) + '" y="' + (n.y - 5 * inv) + '"'
+          + ' font-size="' + 11 * inv + '" text-anchor="end" fill="#e11d48" stroke="rgba(255,255,255,.9)"'
+          + ' stroke-width="' + 2.6 * inv + '" paint-order="stroke">' + n.id + '</text>';
+      }
+    });
+    layerNodes.innerHTML = nh;
+  } else {
+    layerNodes.innerHTML = '';
+  }
+
+  applyTransform();
+}
+
+function renderSelection() {
+  var snap = state.snap;
+  if (!snap) { layerSel.innerHTML = ''; return; }
+  var inv = 1 / state.view.scale;
+  var html = '';
+  snap.bonds.forEach(function (b) {
+    if (!state.selection.has(b.id)) return;
+    html += '<line x1="' + b.x1 + '" y1="' + b.y1 + '" x2="' + b.x2 + '" y2="' + b.y2 + '"'
+      + ' stroke="#3b82f6" stroke-opacity="0.18" stroke-width="' + 10 * inv + '" stroke-linecap="round"/>';
+  });
+  layerSel.innerHTML = html;
+  $('sel-count').textContent = '选中 ' + state.selection.size + ' 条';
+  syncRowClasses();
+}
+
+function renderHover() {
+  var snap = state.snap;
+  var inv = 1 / state.view.scale;
+  if (!snap || state.hovered === null) { layerHover.innerHTML = ''; return; }
+  var b = null;
+  for (var i = 0; i < snap.bonds.length; i++) {
+    if (snap.bonds[i].id === state.hovered) { b = snap.bonds[i]; break; }
+  }
+  if (!b) { layerHover.innerHTML = ''; return; }
+  layerHover.innerHTML = '<line x1="' + b.x1 + '" y1="' + b.y1 + '" x2="' + b.x2 + '" y2="' + b.y2 + '"'
+    + ' stroke="#93c5fd" stroke-opacity="0.2" stroke-width="' + 10 * inv + '" stroke-linecap="round"/>';
+}
+
+function setHovered(id) {
+  if (state.hovered === id) return;
+  state.hovered = id;
+  renderHover();
+  syncRowClasses();
+}
+
+function syncRowClasses() {
+  Array.prototype.forEach.call(bondListEl.children, function (row) {
+    if (!row.dataset || !row.dataset.id) return;
+    var id = Number(row.dataset.id);
+    row.classList.toggle('active', state.selection.has(id));
+    row.classList.toggle('hovered', state.hovered === id);
+  });
+}
+
+function syncPalette() {
+  Array.prototype.forEach.call(paletteEl.children, function (btn) {
+    btn.classList.toggle('active', btn.dataset.hex.toLowerCase() === state.color.toLowerCase());
+  });
+}
+
+function syncColorInputs() {
+  colorInput.value = state.color;
+  hexInput.value = state.color;
+  colorChip.style.background = state.color;
+  syncPalette();
+}
+
+function updateButtons() {
+  var hasDoc = !!state.doc;
+  var hasSel = state.selection.size > 0;
+  $('btn-undo').disabled = !state.undo.length;
+  $('btn-redo').disabled = !state.redo.length;
+  $('btn-export').disabled = !hasDoc;
+  $('btn-export-2').disabled = !hasDoc;
+  $('btn-fix').disabled = !hasDoc;
+  $('btn-compact').disabled = !hasDoc;
+  $('btn-csv-in').disabled = !hasDoc;
+  $('btn-csv-out').disabled = !hasDoc;
+  $('btn-apply').disabled = !hasSel;
+  $('btn-reset').disabled = !hasSel;
+  $('sel-count').textContent = '选中 ' + state.selection.size + ' 条';
+}
+
+function escapeXml(s) {
+  return String(s).replace(/[<>&'"]/g, function (c) {
+    return { '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c];
+  });
+}
+
+/* ---------- 视图变换 ---------- */
+function applyTransform() {
+  var v = state.view;
+  viewportEl.setAttribute('transform', 'translate(' + v.tx + ' ' + v.ty + ') scale(' + v.scale + ')');
+  zoomLabel.textContent = Math.round(v.scale * 100) + '%';
+}
+
+function fitView() {
+  var w = canvasEl.clientWidth || 800;
+  var h = canvasEl.clientHeight || 600;
+  var snap = state.snap;
+  if (!snap) {
+    state.view = { scale: 1, tx: w / 2, ty: h / 2 };
+    applyTransform();
+    return;
+  }
+  var b = snap.bounds;
+  var bw = Math.max(b.maxX - b.minX, 1);
+  var bh = Math.max(b.maxY - b.minY, 1);
+  var pad = 70;
+  var scale = clamp(Math.min((w - pad * 2) / bw, (h - pad * 2) / bh), 0.12, 40);
+  state.view = {
+    scale: scale,
+    tx: w / 2 - ((b.minX + b.maxX) / 2) * scale,
+    ty: h / 2 - ((b.minY + b.maxY) / 2) * scale
+  };
+  renderSvg();
+  renderSelection();
+  renderHover();
+}
+
+function zoomAt(cx, cy, factor) {
+  var v = state.view;
+  var ns = clamp(v.scale * factor, 0.12, 80);
+  var k = ns / v.scale;
+  state.view = { scale: ns, tx: cx - (cx - v.tx) * k, ty: cy - (cy - v.ty) * k };
+  renderSvg();
+  renderSelection();
+  renderHover();
+}
+
+/* ==================================================================== *
+ * 7. 交互
+ * ==================================================================== */
+/* 平移 / 点选 */
+var drag = null;
+var pressedBond = null;
+
+canvasEl.addEventListener('pointerdown', function (e) {
+  if (e.button !== 0 && e.button !== 1) return;
+  var rect = canvasEl.getBoundingClientRect();
+  drag = { sx: e.clientX - rect.left, sy: e.clientY - rect.top, tx: state.view.tx, ty: state.view.ty, moved: false };
+  var hit = e.target && e.target.closest ? e.target.closest('[data-bond]') : null;
+  pressedBond = hit ? { id: Number(hit.getAttribute('data-bond')), additive: e.shiftKey || e.ctrlKey || e.metaKey } : null;
+  canvasEl.classList.add('panning');
+  if (canvasEl.setPointerCapture) canvasEl.setPointerCapture(e.pointerId);
+});
+
+canvasEl.addEventListener('pointermove', function (e) {
+  if (!drag) return;
+  var rect = canvasEl.getBoundingClientRect();
+  var dx = (e.clientX - rect.left) - drag.sx;
+  var dy = (e.clientY - rect.top) - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) > 3) drag.moved = true;
+  state.view = { scale: state.view.scale, tx: drag.tx + dx, ty: drag.ty + dy };
+  applyTransform();  // 平移只改变换，不重建 DOM
+});
+
+function endDrag(e) {
+  if (!drag) return;
+  if (canvasEl.releasePointerCapture && canvasEl.hasPointerCapture && canvasEl.hasPointerCapture(e.pointerId)) {
+    canvasEl.releasePointerCapture(e.pointerId);
+  }
+  if (!drag.moved && pressedBond) selectBond(pressedBond.id, pressedBond.additive);
+  drag = null;
+  pressedBond = null;
+  canvasEl.classList.remove('panning');
+}
+canvasEl.addEventListener('pointerup', endDrag);
+canvasEl.addEventListener('pointercancel', endDrag);
+
+/* 滚轮缩放 */
+canvasEl.addEventListener('wheel', function (e) {
+  e.preventDefault();
+  var rect = canvasEl.getBoundingClientRect();
+  zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+
+/* 键的悬停 */
+layerBonds.addEventListener('pointerover', function (e) {
+  var el = e.target && e.target.closest ? e.target.closest('.hit') : null;
+  if (el) setHovered(Number(el.getAttribute('data-bond')));
+});
+layerBonds.addEventListener('pointerout', function (e) {
+  var el = e.target && e.target.closest ? e.target.closest('.hit') : null;
+  if (el && state.hovered === Number(el.getAttribute('data-bond'))) setHovered(null);
+});
+
+/* 键列表交互 */
+bondListEl.addEventListener('click', function (e) {
+  var row = e.target.closest('.bond-row');
+  if (!row) return;
+  selectBond(Number(row.dataset.id), e.shiftKey || e.ctrlKey || e.metaKey);
+});
+bondListEl.addEventListener('pointerover', function (e) {
+  var row = e.target.closest('.bond-row');
+  if (row) setHovered(Number(row.dataset.id));
+});
+bondListEl.addEventListener('pointerout', function (e) {
+  var row = e.target.closest('.bond-row');
+  if (!row) return;
+  if (row.contains(e.relatedTarget)) return;
+  if (state.hovered === Number(row.dataset.id)) setHovered(null);
+});
+
+/* 颜色输入 */
+colorInput.addEventListener('input', function () {
+  setColor(colorInput.value);
+});
+hexInput.addEventListener('change', function () {
+  var hex = normalizeHex(hexInput.value);
+  if (!hex) { hexInput.value = state.color; toast('颜色格式应为 #rrggbb', 'warning'); return; }
+  setColor(hex);
+});
+hexInput.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') hexInput.blur();
+});
+
+function normalizeHex(text) {
+  var t = String(text).trim();
+  if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(t)) return null;
+  if (t.charAt(0) !== '#') t = '#' + t;
+  if (t.length === 4) t = '#' + t[1] + t[1] + t[2] + t[2] + t[3] + t[3];
+  return t.toLowerCase();
+}
+
+function setColor(hex) {
+  state.color = hex;
+  syncColorInputs();
+}
+
+/* 调色板 */
+PALETTE.forEach(function (c) {
+  var btn = document.createElement('button');
+  btn.className = 'swatch';
+  btn.dataset.hex = c.hex;
+  btn.style.background = c.hex;
+  btn.title = c.name + ' ' + c.hex;
+  btn.addEventListener('click', function () {
+    if (state.selection.size) {
+      var n = applyColor(c.hex);
+      if (n) toast('已给 ' + n + ' 条键设置颜色');
+    } else {
+      setColor(c.hex);
+    }
+  });
+  paletteEl.appendChild(btn);
+});
+
+/* 面板按钮 */
+function bind(id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); }
+
+bind('btn-undo', undo);
+bind('btn-redo', redo);
+bind('btn-open', function () { fileInput.click(); });
+bind('btn-open-2', function () { fileInput.click(); });
+bind('btn-sample', function () { loadSample(false); });
+bind('btn-export', exportCdxml);
+bind('btn-export-2', exportCdxml);
+bind('btn-fix', fixColorIndex);
+bind('btn-compact', compactColors);
+bind('btn-csv-in', function () { csvInput.click(); });
+bind('btn-csv-out', exportCsv);
+bind('btn-apply', function () {
+  var n = applyColor(state.color);
+  if (n) toast('已给 ' + n + ' 条键设置颜色');
+});
+bind('btn-reset', function () {
+  var n = clearColor();
+  if (n) toast('已恢复 ' + n + ' 条键的默认颜色');
+});
+bind('btn-select-all', function () {
+  if (!state.snap) return;
+  setSelection(state.snap.bonds.map(function (b) { return b.id; }));
+});
+bind('btn-clear-sel', clearSelection);
+bind('btn-zoom-in', function () { zoomAt(canvasEl.clientWidth / 2, canvasEl.clientHeight / 2, 1.25); });
+bind('btn-zoom-out', function () { zoomAt(canvasEl.clientWidth / 2, canvasEl.clientHeight / 2, 0.8); });
+bind('btn-fit', fitView);
+
+/* 过滤 / 显示设置 */
+filterInput.addEventListener('input', function () {
+  state.filter = filterInput.value;
+  renderList();
+});
+onlyColoredEl.addEventListener('change', function () {
+  state.onlyColored = onlyColoredEl.checked;
+  renderList();
+});
+$('sw-ids').addEventListener('change', function () { state.showIds = this.checked; renderSvg(); renderSelection(); renderHover(); });
+$('sw-dots').addEventListener('change', function () { state.showDots = this.checked; renderSvg(); renderSelection(); renderHover(); });
+$('sw-labels').addEventListener('change', function () { state.showLabels = this.checked; renderSvg(); renderSelection(); renderHover(); });
+$('line-width').addEventListener('input', function () { state.lineWidth = Number(this.value); renderSvg(); });
+
+/* 文件读取 */
+function readFileAsText(file) {
+  if (file.text) return file.text();
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function () { resolve(String(reader.result)); };
+    reader.onerror = function () { reject(reader.error); };
+    reader.readAsText(file);
+  });
+}
+
+function handleFile(file) {
+  if (!file) return;
+  var name = file.name || '';
+  if (/\.(csv|txt)$/i.test(name)) {
+    readFileAsText(file).then(function (text) { importCsvText(text); }).catch(function () { toast('CSV 读取失败', 'error'); });
+    return;
+  }
+  if (!/\.(cdxml|xml)$/i.test(name)) {
+    toast('请选择 .cdxml / .xml 文件，或用于上色的 .csv', 'warning');
+    return;
+  }
+  readFileAsText(file).then(function (text) {
+    try {
+      var snap = openText(text, name);
+      toast('已载入 ' + snap.nodes.length + ' 个节点 / ' + snap.bonds.length + ' 条键');
+    } catch (err) {
+      toast(err.message || '文件解析失败', 'error');
+    }
+  }).catch(function () {
+    toast('文件读取失败', 'error');
+  });
+}
+
+fileInput.addEventListener('change', function () {
+  handleFile(this.files[0]);
+  this.value = '';
+});
+csvInput.addEventListener('change', function () {
+  handleFile(this.files[0]);
+  this.value = '';
+});
+
+/* 拖拽打开 */
+var dragDepth = 0;
+function hasFiles(e) {
+  var dt = e.dataTransfer;
+  if (!dt) return false;
+  if (dt.types) {
+    for (var i = 0; i < dt.types.length; i++) if (dt.types[i] === 'Files') return true;
+  }
+  return false;
+}
+window.addEventListener('dragenter', function (e) {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth += 1;
+  dropMask.hidden = false;
+});
+window.addEventListener('dragover', function (e) {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+});
+window.addEventListener('dragleave', function (e) {
+  if (e.relatedTarget === null) { dragDepth = 0; dropMask.hidden = true; }
+});
+window.addEventListener('drop', function (e) {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  dropMask.hidden = true;
+  var dt = e.dataTransfer;
+  var file = dt.files && dt.files[0];
+  if (file) handleFile(file);
+});
+
+/* 键盘快捷键 */
+window.addEventListener('keydown', function (e) {
+  var mod = e.ctrlKey || e.metaKey;
+  var key = (e.key || '').toLowerCase();
+  if (!mod) {
+    if (key === 'escape') clearSelection();
+    return;
+  }
+  if (key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redo(); }
+  else if (key === 's') { e.preventDefault(); exportCdxml(); }
+  else if (key === 'o') { e.preventDefault(); fileInput.click(); }
+});
+
+window.addEventListener('beforeunload', function (e) {
+  if (!state.dirty) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
+/* 窗口尺寸变化时保持视图中心 */
+var lastSize = { w: canvasEl.clientWidth, h: canvasEl.clientHeight };
+window.addEventListener('resize', function () {
+  var w = canvasEl.clientWidth, h = canvasEl.clientHeight;
+  if (state.snap && (w !== lastSize.w || h !== lastSize.h)) {
+    state.view = {
+      scale: state.view.scale,
+      tx: state.view.tx + (w - lastSize.w) / 2,
+      ty: state.view.ty + (h - lastSize.h) / 2
+    };
+    applyTransform();
+  }
+  lastSize = { w: w, h: h };
+});
+
+/* ==================================================================== *
+ * 8. 启动
+ * ==================================================================== */
+syncColorInputs();
+loadSample(true);
+})();
+</script>
+</body>
 </html>
