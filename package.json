@@ -1,0 +1,24 @@
+{
+  "name": "color-xml",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "CDXML 键颜色编辑器（pywfn tools/xml.py 的网页版）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build && node scripts/make-single.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "element-plus": "^2.14.6",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.3",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vue-tsc": "^2.1.10"
+  }
+}

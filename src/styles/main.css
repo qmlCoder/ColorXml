@@ -1,0 +1,46 @@
+:root {
+  --el-color-primary: #3b82f6;
+  --el-color-primary-light-3: #74a8f9;
+  --el-color-primary-light-5: #9dc2fb;
+  --el-color-primary-light-7: #c5dbfd;
+  --el-color-primary-light-8: #d9e7fe;
+  --el-color-primary-light-9: #eef5ff;
+  --el-color-primary-dark-2: #2f68c4;
+  --el-font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--el-font-family);
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d3dae6;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #bcc6d6;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
